@@ -12,7 +12,7 @@ This study asks four questions:
 
 1. What is the current scale of ADA inaccessibility across NYC boroughs, measured at the census-tract level?
 2. How does elevator reliability affect the effective coverage of nominally accessible stations?
-3. What demographic factors predict the spatial distribution of accessibility gaps?
+3. Are tract demographics associated with coverage status and distance to an accessible station?
 4. Is there significant spatial clustering of gap tracts that could inform geographically targeted investment?
 
-We address these questions using a combination of descriptive spatial analysis, reliability-weighted coverage modeling, OLS regression with robust standard errors, and global spatial autocorrelation testing. We also specify---but do not estimate---a difference-in-differences panel model for future causal analysis once actual MTA Capital Program upgrade dates become available.
+We address these questions using a combination of descriptive spatial analysis, reliability-weighted coverage modeling, OLS regressions with neighborhood-clustered standard errors, and global spatial autocorrelation testing. We also specify---but do not estimate---a difference-in-differences panel model for future causal analysis once actual MTA Capital Program upgrade dates become available.

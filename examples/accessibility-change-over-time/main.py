@@ -144,7 +144,20 @@ def _extract_provenance(snapshots: dict) -> dict[str, str]:
                     if m:
                         acs_vintage = m.group(1)
 
-    avail_end = snapshot_date  # outage window ends at fetch date
+    avail_end = snapshot_date  # fallback: outage window ends at fetch date
+    avail_months = "unknown"
+    months = sorted(
+        {
+            record.started_at.strftime("%Y-%m")
+            for s in snapshots.values()
+            for record in s.outages.records
+        }
+    )
+    if months:
+        first, last = (date.fromisoformat(f"{m}-01") for m in (months[0], months[-1]))
+        avail_start = first.strftime("%B %Y")
+        avail_end = last.strftime("%B %Y")
+        avail_months = str(len(months))
     avail_window = f"{avail_start} \u2013 {avail_end}"
 
     return {
@@ -153,6 +166,7 @@ def _extract_provenance(snapshots: dict) -> dict[str, str]:
         "avail_start": avail_start,
         "avail_end": avail_end,
         "avail_window": avail_window,
+        "avail_months": avail_months,
         "acs_vintage": acs_vintage,
         "acs_survey_period": f"{int(acs_vintage) - 4}\u2013{acs_vintage}",
     }
@@ -243,7 +257,10 @@ def run_borough_analysis(snapshots, minutes, window_days):
         result = pipe.run(ctxs)
         records = result.to_records()
         rel = analysis.compute_reliability(
-            snap.stations, snap.outages, models.TimeWindow(days=window_days)
+            snap.stations,
+            snap.outages,
+            models.TimeWindow(days=window_days),
+            equipment_types=("elevator",),
         )
         rel_scores = {r.station_id: r.reliability_score for r in rel.records}
         rel_result = (
@@ -581,28 +598,84 @@ def _compute_morans_i(values_dict, weights, n_permutations=999):
 
 
 def _compute_equity_regression(gdf):
-    """OLS: gap_score ~ poverty_rate + disability_rate + senior_rate."""
+    """Regress access outcomes on tract demographics.
+
+    Two OLS models, both with standard errors clustered by NTA (the 2020
+    Neighborhood Tabulation Area each tract sits in) to allow for spatial
+    correlation between neighbouring tracts:
+
+    1. ``uncovered ~ poverty_rate + disability_rate + senior_rate``
+       (linear probability model; ``uncovered`` = no ADA-accessible station
+       within the 800 m straight-line radius).
+    2. ``log(nearest_distance_m) ~ poverty_rate + disability_rate + senior_rate``.
+
+    Before 0.6.0 this regressed ``gap_score`` on the same three rates. The gap
+    score *is* the mean of those rates for uncovered tracts (and zero
+    otherwise), so that model partly recovered its own definition. The
+    outcomes here do not contain the predictors.
+    """
     try:
         import statsmodels.api as sm
     except ImportError:
         return None
 
-    y = gdf["gap_score"].fillna(0).to_numpy()
-    X = gdf[["poverty_rate", "disability_rate", "senior_rate"]].fillna(0).to_numpy()
-    X = sm.add_constant(X)
-    model = sm.OLS(y, X).fit(cov_type="HC1")
-    return {
-        "params": list(model.params),
-        "bse": list(model.bse),
-        "tvalues": list(model.tvalues),
-        "pvalues": list(model.pvalues),
-        "rsquared": model.rsquared,
-        "rsquared_adj": model.rsquared_adj,
-        "fvalue": model.fvalue,
-        "f_pvalue": model.f_pvalue,
-        "nobs": int(model.nobs),
-        "var_names": ["const", "poverty_rate", "disability_rate", "senior_rate"],
-    }
+    predictors = ["poverty_rate", "disability_rate", "senior_rate"]
+    X = sm.add_constant(gdf[predictors].fillna(0).to_numpy())
+    groups = gdf["nta_name"].astype("category").cat.codes.to_numpy()
+    outcomes = [
+        (
+            "uncovered",
+            "No accessible station within 800 m (0/1, linear probability)",
+            (~gdf["has_accessible_station"].astype(bool)).astype(float).to_numpy(),
+        ),
+        (
+            "log_distance",
+            "log(straight-line distance to nearest accessible station, m)",
+            np.log(gdf["nearest_distance_m"].clip(lower=1.0).to_numpy()),
+        ),
+    ]
+    models_out = []
+    for key, label, y in outcomes:
+        model = sm.OLS(y, X).fit(cov_type="cluster", cov_kwds={"groups": groups})
+        models_out.append(
+            {
+                "key": key,
+                "label": label,
+                "params": list(model.params),
+                "bse": list(model.bse),
+                "tvalues": list(model.tvalues),
+                "pvalues": list(model.pvalues),
+                "rsquared": model.rsquared,
+                "rsquared_adj": model.rsquared_adj,
+                "fvalue": float(np.squeeze(model.fvalue)),
+                "f_pvalue": float(np.squeeze(model.f_pvalue)),
+                "nobs": int(model.nobs),
+                "var_names": ["const", *predictors],
+            }
+        )
+    return {"models": models_out, "n_clusters": len(set(groups))}
+
+
+def _equity_model_table(_w, equity_reg):
+    """Write one markdown table per equity model."""
+    for mdl in equity_reg["models"]:
+        _w(f"### Outcome: {mdl['label']}")
+        _w("")
+        _w(
+            f"N = {mdl['nobs']:,}, R\u00b2 = {mdl['rsquared']:.4f}, "
+            f"Adj. R\u00b2 = {mdl['rsquared_adj']:.4f}, "
+            f"F = {mdl['fvalue']:.2f} (p {_fmt_p(mdl['f_pvalue'])})"
+        )
+        _w("")
+        _w("| Variable | Coefficient | SE | z | p-value | |")
+        _w("| :--- | ---: | ---: | ---: | ---: | :--- |")
+        for i, var in enumerate(mdl["var_names"]):
+            p = mdl["pvalues"][i]
+            _w(
+                f"| {var} | {mdl['params'][i]:.4f} | {mdl['bse'][i]:.4f} "
+                f"| {mdl['tvalues'][i]:.2f} | {_fmt_p(p)} | {_sig_stars(p)} |"
+            )
+        _w("")
 
 
 def _sig_stars(p):
@@ -636,7 +709,9 @@ def _fig_coverage_by_borough(summaries):
     fig, ax = plt.subplots(figsize=(10, 5))
     bars = ax.bar(boros, [r * 100 for r in rates], color=colors, edgecolor="white")
     ax.set_ylabel("Tract coverage rate (%)")
-    ax.set_title("Figure 1. Accessible station coverage by borough (10-min walk)")
+    ax.set_title(
+        "Figure 1. Accessible station coverage by borough (800 m straight-line)"
+    )
     ax.set_ylim(0, 100)
     for bar, rate in zip(bars, rates, strict=True):
         ax.text(
@@ -1219,7 +1294,7 @@ def write_correlation_report(_gdf, corr, spearman, vif_results, equity_reg, prov
     _w("")
     _w(
         "This supplementary report provides full correlation matrices, multicollinearity "
-        "diagnostics, and an OLS regression of gap score on demographic predictors."
+        "diagnostics, and OLS regressions of coverage status and distance on demographic predictors."
     )
     _w("")
 
@@ -1304,41 +1379,28 @@ def write_correlation_report(_gdf, corr, spearman, vif_results, equity_reg, prov
 
     # Equity OLS.
     if equity_reg is not None:
-        _w("## OLS regression: gap score on demographic predictors")
+        _w("## OLS regressions: access outcomes on demographic predictors")
         _w("")
         _w(
-            "Model: `gap_score = b0 + b1*poverty_rate + b2*disability_rate + b3*senior_rate`"
+            "Model: `outcome = b0 + b1*poverty_rate + b2*disability_rate + b3*senior_rate`, "
+            f"standard errors clustered by NTA ({equity_reg['n_clusters']} clusters)."
         )
         _w("")
         _w(
-            f"N = {equity_reg['nobs']:,}, R\u00b2 = {equity_reg['rsquared']:.4f}, "
-            f"Adj. R\u00b2 = {equity_reg['rsquared_adj']:.4f}, "
-            f"F = {equity_reg['fvalue']:.2f} (p {_fmt_p(equity_reg['f_pvalue'])})"
+            "The outcomes are coverage status and distance, which do not contain the "
+            "predictors. Earlier versions regressed the gap score on these rates; "
+            "because the gap score is the mean of the same three rates for uncovered "
+            "tracts, that model was partly circular and has been removed."
         )
         _w("")
-        _w("| Variable | Coefficient | SE | t | p-value | |")
-        _w("| :--- | ---: | ---: | ---: | ---: | :--- |")
-        for i, var in enumerate(equity_reg["var_names"]):
-            b = equity_reg["params"][i]
-            se = equity_reg["bse"][i]
-            t = equity_reg["tvalues"][i]
-            p = equity_reg["pvalues"][i]
-            _w(
-                f"| {var} | {b:.4f} | {se:.4f} | {t:.2f} | {_fmt_p(p)} | {_sig_stars(p)} |"
-            )
-        _w("")
-        # Identify strongest predictor (largest |t| among non-constant).
-        pred_idx = [
-            i
-            for i in range(len(equity_reg["var_names"]))
-            if equity_reg["var_names"][i] != "const"
-        ]
-        best_i = max(pred_idx, key=lambda i: abs(equity_reg["tvalues"][i]))
-        best_var = equity_reg["var_names"][best_i]
+        _equity_model_table(_w, equity_reg)
         _w(
-            f"**Strongest predictor:** {best_var} (|t| = {abs(equity_reg['tvalues'][best_i]):.2f}). "
-            "Robust standard errors (HC1) account for heteroskedasticity."
+            "Clustering by NTA allows for correlation between tracts in the same "
+            "neighbourhood but not across NTA borders, so the standard errors may "
+            "still be too small given the spatial autocorrelation reported in the "
+            "spatial diagnostics."
         )
+        _w("")
 
     out = _dir(SUPPLEMENTARY_DIR) / "correlation-analysis.md"
     out.write_text("\n".join(L) + "\n", encoding="utf-8")
@@ -1680,7 +1742,9 @@ def write_report(
     _w("| :--- | :--- |")
     _w(f"| **Boroughs** | {', '.join(boroughs)} |")
     _w(f"| **Stations & ADA status** | MTA Open Data, fetched {pv['snapshot_date']} |")
-    _w(f"| **Outage observation window** | {pv['avail_window']} (12 months) |")
+    _w(
+        f"| **Outage observation window** | {pv['avail_window']} ({pv['avail_months']} months of data) |"
+    )
     _w(
         f"| **Demographics** | ACS 5-year estimates, {pv['acs_vintage']} vintage (survey period {pv['acs_survey_period']}) |"
     )
@@ -1693,7 +1757,7 @@ def write_report(
     _w("## What this means for New Yorkers")
     _w("")
     _w(
-        f"- **{tot_gap_pop:,} New Yorkers** ({tot_gap_pop / tot_pop:.0%} of the city) live more than a 10-minute walk from any ADA-accessible subway station."
+        f"- **{tot_gap_pop:,} New Yorkers** ({tot_gap_pop / tot_pop:.0%} of the city) live in tracts with no ADA-accessible subway station within 800 m (straight-line)."
     )
     _w(
         f"- Only **{tot_ada} of {tot_st} stations** ({tot_ada / tot_st:.0%}) are wheelchair-accessible. If you use a wheelchair, cane, stroller, or have trouble with stairs, two-thirds of stations are off-limits."
@@ -1748,14 +1812,14 @@ def write_report(
     _w("")
     _w(
         "The gap score map (Figure 4) shows where high-need tracts lack accessible stations. "
-        "Darker red areas have both high demographic need and no accessible station within walking distance."
+        "Darker red areas have both high demographic need and no accessible station within 800 m (straight-line)."
     )
     _w("")
     _w(f"![Figure 5](./figures/{figs['f5'].name})")
     _w("")
     _w(
         "The binary coverage map (Figure 5) shows the stark geographic divide: "
-        "blue tracts have at least one accessible station within a 10-minute walk, red tracts do not."
+        "blue tracts have at least one accessible station within 800 m (straight-line), red tracts do not."
     )
     _w("")
 
@@ -1877,9 +1941,10 @@ def write_report(
     _w(f"![Figure 9](./figures/{figs['f9'].name})")
     _w("")
     _w(
-        "The distance decay curve (Figure 9) validates the 10-minute (800 m) catchment threshold: "
-        "coverage drops sharply beyond 800 m and is near zero past 1.5 km. "
-        "This confirms the walk-time assumption is not overly generous."
+        "The distance decay curve (Figure 9) illustrates the binary catchment rule: "
+        "coverage is total within 800 m and zero beyond it by construction, so the "
+        "figure shows the definition rather than validating it. "
+        "Street-network walking distances are longer than straight-line distances."
     )
     _w("")
     _w(f"![Figure 10](./figures/{figs['f10'].name})")
@@ -1944,18 +2009,19 @@ def write_report(
     _w(f"![Figure 13](./figures/{figs['f13'].name})")
     _w("")
     if equity_reg is not None:
-        best_idx = [
-            i
-            for i in range(len(equity_reg["var_names"]))
-            if equity_reg["var_names"][i] != "const"
-        ]
-        best_i = max(best_idx, key=lambda i: abs(equity_reg["tvalues"][i]))
-        best_var = equity_reg["var_names"][best_i]
+        parts = []
+        for mdl in equity_reg["models"]:
+            coefs = ", ".join(
+                f"{var} b = {mdl['params'][i]:.3f} (p {_fmt_p(mdl['pvalues'][i])})"
+                for i, var in enumerate(mdl["var_names"])
+                if var != "const"
+            )
+            parts.append(f"{mdl['label']}: R\u00b2 = {mdl['rsquared']:.3f}; {coefs}")
         _w(
-            f"**Equity regression:** {best_var} is the strongest demographic predictor of gap score "
-            f"(R\u00b2 = {equity_reg['rsquared']:.3f}, F = {equity_reg['fvalue']:.1f}, "
-            f"p {_fmt_p(equity_reg['f_pvalue'])}). "
-            "See [correlation analysis](./supplementary/correlation-analysis.md) for full regression table."
+            "**Equity regressions** (NTA-clustered SEs). "
+            + " ".join(f"{p}." for p in parts)
+            + " Demographics explain little of the variation in access. "
+            "See [correlation analysis](./supplementary/correlation-analysis.md) for full tables."
         )
         _w("")
     if morans_results:
@@ -2023,7 +2089,7 @@ def write_report(
     _w("## Policy implications")
     _w("")
     _w(
-        f"1. **Scale of the problem.** {tot_gap_pop:,} New Yorkers lack accessible transit within walking distance. "
+        f"1. **Scale of the problem.** {tot_gap_pop:,} New Yorkers live in tracts with no accessible station within 800 m (straight-line). "
         "This is not a marginal issue -- it affects more people than the entire population of most US cities."
     )
     _w("")
@@ -2033,10 +2099,11 @@ def write_report(
     )
     _w("")
     _w(
-        "3. **Reliability undermines nominal progress.** "
-        f"Even among accessible stations, {len(fragile)} have fragile elevator service (<95% uptime). "
-        'A station that is "accessible" on paper but has broken elevators 40% of the time is not meaningfully accessible. '
-        "Capital investment in new ADA stations must be paired with maintenance funding."
+        "3. **Reliability matters at a few stations.** "
+        f"{len(fragile)} accessible stations had fragile elevator service (<95% equipment-averaged uptime). "
+        "Across most of the system, reliability weighting moves tract coverage by about a percentage point or less; "
+        "the coverage gap comes mainly from stations that have no accessible route at all. "
+        "This analysis does not estimate the effect of maintenance or capital funding."
     )
     _w("")
     _w(
@@ -2074,7 +2141,7 @@ def write_report(
     _w("")
     _w("**Accessibility model:**")
     _w(
-        f"- Catchment: {minutes}-minute walk at 80 m/min = {walk_radius_meters(minutes):.0f} m Euclidean radius"
+        f"- Catchment: {walk_radius_meters(minutes):.0f} m straight-line (Euclidean) radius, derived from a {minutes}-minute walk at 80 m/min; no street-network routing"
     )
     _w(
         '- A tract is "covered" if its centroid falls within any accessible station\'s catchment'
@@ -2083,7 +2150,7 @@ def write_report(
     _w("- Gap score = need_score for uncovered tracts, 0 for covered tracts")
     _w("")
     _w("**Limitations:**")
-    _w("- Euclidean distance overstates coverage vs actual walking routes")
+    _w("- Straight-line distance overstates coverage relative to actual walking routes")
     _w(
         "- Panel uses current ACS estimates repeated across vintage years (production would use actual multi-year ACS)"
     )
@@ -2482,7 +2549,7 @@ def _write_engine_summary_markdown(all_results, out_path, project_dir):
 
     rdd_fits = all_results.get("rdd", {})
     if rdd_fits:
-        lines.append("### Regression discontinuity (800 m walk-radius cutoff)")
+        lines.append("### Regression discontinuity (800 m straight-line radius cutoff)")
         lines.append("")
         lines.append(
             "This is a **specification check**: for uncovered tracts, `gap_score` "
@@ -2619,7 +2686,7 @@ def run_engine_audit(panel, gdf, snapshots, args, project_dir):
                 f"SE = {_fmt_num(payload.get('se'))}"
             )
 
-    print("  Fitting rdd.rd_robust on 800 m walk radius...")
+    print("  Fitting rdd.rd_robust on the 800 m straight-line radius...")
     rdd_results = _run_rdd_engine(ff_panel)
     all_results["rdd"] = rdd_results
     if rdd_results:
@@ -2881,9 +2948,10 @@ def main():
         # Equity regression.
         equity_reg = _compute_equity_regression(gdf)
         if equity_reg is not None:
-            print(
-                f"  Equity OLS: R² = {equity_reg['rsquared']:.4f}, F = {equity_reg['fvalue']:.2f}"
-            )
+            for mdl in equity_reg["models"]:
+                print(
+                    f"  Equity OLS ({mdl['key']}): R² = {mdl['rsquared']:.4f}, F = {mdl['fvalue']:.2f}"
+                )
         print()
 
         print("Step 9: Generating figures (11-15)...")

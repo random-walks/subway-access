@@ -1,4 +1,4 @@
-"""Minimal regression-discontinuity recipe at the 800 m walk-radius threshold.
+"""Minimal regression-discontinuity recipe at the 800 m straight-line radius threshold.
 
 This script demonstrates the smallest useful wiring of ``subway-access``
 PanelDataset conventions into a ``factor-factory`` engine fit, without the
@@ -103,7 +103,7 @@ def build_synthetic_panel():
     events = (
         TreatmentEvent(
             name="within-walk-radius",
-            description="Tracts within the 800 m ADA walk radius (covered).",
+            description="Tracts within the 800 m straight-line catchment (covered).",
             treated_units=covered_units,
             period_value=float(periods[0]),
             dimension="tract",
