@@ -18,6 +18,14 @@ The authoritative release notes are also published on
 
 ### Security
 
+- Refreshed `uv.lock` for the 2026-12 dependency audit: Pillow 13.0.0 (12.3.0 on
+  Python 3.10), certifi 2026.11.20, anyio 4.16.0, urllib3 2.8.0, tornado 6.6.2,
+  mistune 3.4.0, starlette 1.10.0, soupsieve 4.1.4, and others. This affects
+  only the development/CI lock; runtime dependency ranges in `pyproject.toml`
+  are unchanged.
+- Dependabot now also watches the `uv` ecosystem (monthly, minor/patch grouped),
+  and the CI/CD Actions are bumped to current majors.
+
 ## [0.5.1] — 2026-04-21
 
 A compat-driven patch with a small additive surface. Primary goal is unblocking
