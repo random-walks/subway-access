@@ -190,16 +190,26 @@ def compute_reliability(
     accessibility_data: StationDataset | AccessibilityDataset,
     outage_data: OutageDataset,
     window: TimeWindow,
+    *,
+    equipment_types: tuple[str, ...] | None = None,
 ) -> ReliabilityDataset:
     """Compute a rolling station reliability score from outage history.
 
-    For each station, calculates the fraction of the time window that
-    was outage-free and assigns a reliability label.
+    For each accessible station, the reliability score is equipment-averaged
+    uptime: one minus the station's pooled downtime fraction across its
+    elevators/escalators (see
+    ``OutageDataset.downtime_fraction_by_station``). Before 0.6.0 the score
+    summed outage minutes across every unit and divided by a single window,
+    so busy multi-unit stations could reach 0.0 even when most equipment
+    worked.
 
     Args:
         accessibility_data: Station or accessibility dataset with ADA status.
         outage_data: Loaded outage events.
         window: Rolling time window (e.g. 30 days, 365 days).
+        equipment_types: Optional filter such as ``("elevator",)``, which is
+            the relevant set for step-free access. ``None`` (default) keeps
+            every equipment type.
 
     Returns:
         A ``ReliabilityDataset`` with one record per station.
@@ -214,6 +224,15 @@ def compute_reliability(
         accessibility_data
     )
     as_of = outage_data.recommended_as_of()
+    if equipment_types is not None:
+        outage_data = OutageDataset(
+            records=tuple(
+                record
+                for record in outage_data.records
+                if record.equipment_type in equipment_types
+            )
+        )
+    downtime_fraction = outage_data.downtime_fraction_by_station(window, as_of=as_of)
     outage_minutes = outage_data.outage_minutes_by_station(window, as_of=as_of)
     outage_counts = outage_data.outage_count_by_station(window, as_of=as_of)
     total_outages = outage_data.outage_total_by_station(window, as_of=as_of)
@@ -237,17 +256,16 @@ def compute_reliability(
         | set(scheduled_outages)
         | set(unscheduled_outages)
     )
-    total_minutes = window.total_minutes
 
     records = []
     for station_id in station_ids:
         ada_status = status_by_station.get(station_id, "unknown")
-        total_outage_minutes = min(outage_minutes.get(station_id, 0), total_minutes)
+        total_outage_minutes = outage_minutes.get(station_id, 0)
         outage_count = outage_counts.get(station_id, 0)
         reliability_score = (
             0.0
             if ada_status != "accessible"
-            else max(total_minutes - total_outage_minutes, 0) / total_minutes
+            else 1.0 - downtime_fraction.get(station_id, 0.0)
         )
         records.append(
             ReliabilityRecord(
