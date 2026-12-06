@@ -5,13 +5,14 @@ This guide shows the fastest path to the current `subway-access` workflow.
 ## Install
 
 ```bash
-pip install subway-access
+uv add subway-access
+# or: pip install subway-access
 ```
 
 For the full plotting + network layer:
 
 ```bash
-pip install "subway-access[all]"
+uv add "subway-access[all]"
 ```
 
 For local development:
@@ -78,7 +79,8 @@ The current flow is intentionally explicit and reproducible:
 1. select a real study area through `nyc-geo-toolkit`
 2. fetch official MTA and Census records into a local cache
 3. load those cached records back into typed in-memory datasets
-4. generate Euclidean walk catchments from a fixed walking speed
+4. generate straight-line (Euclidean) catchments; the radius comes from a fixed
+   walking speed, but no street routing is applied
 5. optionally compare that baseline against cached OSM walking graphs
 6. compute need, reliability, and gap metrics
 
@@ -110,7 +112,7 @@ panel = build_panel_dataset(
     vintage_estimates,
     station_locations,
     timeline,
-    catchment_radius_meters=800.0,  # 0.5-mile walk radius
+    catchment_radius_meters=800.0,  # 800 m straight-line radius (~10-minute walk)
 )
 treatment_obs = panel.treatment_group()
 control_obs = panel.control_group()

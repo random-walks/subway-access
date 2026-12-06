@@ -22,9 +22,9 @@ The geographic pattern is visible in the coverage choropleth ([Figure 5](reports
 
 ### 4.3 Reliability Analysis
 
-Among the 157 ADA-accessible stations, 49 operated below 95% elevator uptime during the May 2025--April 2026 observation window. The most extreme cases include 59 St-Columbus Circle (0.0% uptime---effectively non-functional for the entire year), Lexington Av/53 St (9.3%), 42 St-Port Authority Bus Terminal (13.6%), 34 St-Hudson Yards (32.8%), and 34 St-Herald Square (51.3%). These are among the highest-ridership stations in the system (see [Table 3](reports/accessibility-change-report.md#table-3-most-fragile-accessible-stations); [Figure 3](reports/figures/figure-3-reliability-nominal-vs-effective.png)).
+Among the 157 ADA-accessible stations, 7 operated below 95% equipment-averaged elevator uptime during the May 2025--February 2026 observation window: 42 St-Port Authority Bus Terminal (74.9%), Church Av in Brooklyn (86.9%), Cortlandt St (92.3%), 3 Av-149 St (92.9%), World Trade Center (93.4%), Court Sq (94.4%), and Times Sq-42 St (94.8%) (see [Table 3](reports/accessibility-change-report.md#table-3-most-fragile-accessible-stations); [Figure 3](reports/figures/figure-3-reliability-nominal-vs-effective.png)). The first version of this study reported 49 such stations and 0.0% uptime at 59 St-Columbus Circle; both came from summing outage minutes across all elevators and escalators at a station. Columbus Circle's five elevators averaged about 97% uptime; its two escalators were out for six months.
 
-When coverage is recomputed using reliability weighting, Manhattan's tract coverage drops from 77% nominal to 71% effective---a 6-percentage-point reduction attributable entirely to elevator downtime. This is the *best-performing* borough; the implication is that system-wide effective coverage is meaningfully lower than the nominal 38.9% figure suggests.
+When coverage is recomputed using reliability weighting, Manhattan's tract coverage moves from 77.0% nominal to 76.1% effective, and system-wide coverage from 38.9% to 38.3%. Elevator downtime is a real problem at a few stations, but it is a small part of the overall gap.
 
 ### 4.4 Temporal Progression
 
@@ -59,7 +59,7 @@ Distribution diagnostics for the three primary analytic variables are reported i
 
 The Jarque-Bera test rejects the null hypothesis of normality for all three variables (*P* < .001 in each case). However, the practical significance of this rejection warrants careful interpretation. The need score distribution exhibits moderate positive skewness (0.73) and mild leptokurtosis (excess kurtosis = 2.41)---departures that are common in demographic rate data and are unlikely to distort inference at *N* = 2,317, where the Central Limit Theorem provides asymptotic normality for parameter estimates. The distance distribution is more severely right-skewed (skewness = 2.31, excess kurtosis = 6.12), reflecting the heavy tail of tracts far from any accessible station; a log transformation would be appropriate if distance enters a regression model as a predictor. The gap score distribution (skewness = 1.34, excess kurtosis = 4.24) is intermediate, reflecting its compositional dependence on both need scores and coverage status.
 
-The distance-decay curve ([Figure 9](reports/figures/figure-9-distance-decay.png)) validates the 800 m catchment: coverage is near-total within 800 m and drops sharply beyond it, confirming that the threshold captures the empirical break in accessibility. The gap-distance scatter ([Figure 10](reports/figures/figure-10-gap-vs-distance-scatter.png)) shows that high-population tracts appear at every distance range, not only at the urban periphery---this is a systemic problem affecting the urban core as well as outlying areas.
+The distance-decay curve ([Figure 9](reports/figures/figure-9-distance-decay.png)) shows coverage as total within 800 m and zero beyond it. That is true by construction of the binary catchment rule, so the figure illustrates the definition rather than validating the threshold. The gap-distance scatter ([Figure 10](reports/figures/figure-10-gap-vs-distance-scatter.png)) shows that high-population tracts appear at every distance range, not only at the urban periphery---this is a systemic problem affecting the urban core as well as outlying areas.
 
 ### 4.7 Correlation and Equity Regression
 
@@ -72,20 +72,20 @@ Pearson and Spearman rank correlation matrices were computed for all demographic
 
 Variance inflation factors for the three demographic predictors are all below 2.3 (disability VIF = 2.28, poverty VIF = 2.24, senior VIF = 1.17), indicating no problematic multicollinearity.
 
-An OLS regression of gap score on demographic predictors with HC1 robust standard errors yielded:
+The gap score is not regressed on these rates: it equals their mean for uncovered tracts, so such a model partly recovers its own definition (the first version of this study reported *R*² = .202 for that model; it has been withdrawn). Instead, coverage status and distance were regressed on the three rates, with standard errors clustered by Neighborhood Tabulation Area (259 clusters):
 
-**Table 4. OLS Regression: Gap Score on Demographic Predictors**
+**Table 4. OLS Regressions: Access Outcomes on Demographic Predictors**
 
-| Variable | *b* | *SE* | *t* | *P* | |
-| :--- | ---: | ---: | ---: | ---: | :--- |
-| Constant | −0.000 | 0.003 | −0.00 | .999 | |
-| Poverty rate | 0.164 | 0.033 | 4.99 | < .001 | \*\*\* |
-| Disability rate | 0.013 | 0.063 | 0.21 | .84 | |
-| Senior rate | 0.263 | 0.017 | 15.93 | < .001 | \*\*\* |
+| Variable | Uncovered (0/1) *b* | *SE* | *P* | log distance *b* | *SE* | *P* |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Constant | 0.637 | 0.039 | < .001 | 6.891 | 0.072 | < .001 |
+| Poverty rate | −0.476 | 0.291 | .10 | −2.207 | 0.532 | < .001 |
+| Disability rate | −1.411 | 0.528 | .008 | −0.368 | 0.950 | .70 |
+| Senior rate | 0.408 | 0.199 | .04 | 0.881 | 0.399 | .03 |
 
-*N* = 2,317. *R*² = .202, Adjusted *R*² = .201. *F*(3, 2313) = 108.83, *P* < .001.
+*N* = 2,317 for both models. Uncovered: *R*² = .026. Log distance: *R*² = .043.
 
-Senior rate is the strongest predictor of gap score by a wide margin (|*t*| = 15.93), followed by poverty rate (|*t*| = 4.99). Disability rate is not a statistically significant predictor when the other two variables are included (*t* = 0.21, *P* = .84). This does not mean disability is unrelated to accessibility gaps---it reflects the high collinearity between disability and poverty (*r* = .70), which absorbs the shared variance. The model explains approximately 20% of the variance in gap scores, leaving 80% attributable to geographic, infrastructural, and historical factors not captured by tract demographics alone.
+Demographics explain little of where accessible stations are. Higher-poverty tracts are closer to an accessible station on average, consistent with poverty concentrating in the denser, better-served parts of the Bronx and Manhattan. Higher-senior tracts are slightly farther away and slightly more likely to be uncovered. The disability coefficient in the coverage model is negative, but disability and poverty are correlated (*r* = .70), so the two coefficients should not be read separately. Clustering by neighborhood does not fully account for the spatial autocorrelation in Section 4.8, so these standard errors are likely still too small.
 
 ### 4.8 Spatial Autocorrelation
 

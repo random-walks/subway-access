@@ -17,7 +17,7 @@ Project dir: `engine-audit` (relative to repo root).
 
 - Method: `augmented` | Treated tract: `36005026601` (upgraded 2018) | ATT: -4.933e-06 | Pre RMSPE: 9.880e-06 | Post RMSPE: 9.880e-06 | Donors: 2316
 
-### Regression discontinuity (800 m walk-radius cutoff)
+### Regression discontinuity (800 m straight-line radius cutoff)
 
 This is a **specification check**: for uncovered tracts, `gap_score` is defined as `need_score`, and for covered tracts, `gap_score = 0`. The 800 m catchment drives the covered/uncovered boundary, so an RDD at 800 m with `gap_score` as the outcome should detect a mechanical discontinuity of approximately `-mean(need_score)` when crossing from uncovered to covered. A null estimate would signal either catchment-radius drift or a data issue.
 

@@ -5,7 +5,7 @@
 `subway-access` is a Python toolkit for reproducible NYC subway accessibility
 analysis.
 
-Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
+Authored by [Blaise Albis-Burdige](https://blaiseoss.com/).
 
 It is designed to answer a practical question: which neighborhoods have weak
 access to accessible stations today, and how can that gap be measured with a

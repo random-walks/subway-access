@@ -1,8 +1,8 @@
 # Correlation Analysis
 
-*Auto-generated: April 20, 2026*
+*Auto-generated: December 6, 2026*
 
-This supplementary report provides full correlation matrices, multicollinearity diagnostics, and an OLS regression of gap score on demographic predictors.
+This supplementary report provides full correlation matrices, multicollinearity diagnostics, and OLS regressions of coverage status and distance on demographic predictors.
 
 ## Pearson correlation matrix
 
@@ -48,17 +48,32 @@ All VIF values are below 5 (max = 2.28), indicating no problematic multicollinea
 
 ![Figure 13](../figures/figure-13-gap-vs-disability-scatter.png)
 
-## OLS regression: gap score on demographic predictors
+## OLS regressions: access outcomes on demographic predictors
 
-Model: `gap_score = b0 + b1*poverty_rate + b2*disability_rate + b3*senior_rate`
+Model: `outcome = b0 + b1*poverty_rate + b2*disability_rate + b3*senior_rate`, standard errors clustered by NTA (259 clusters).
 
-N = 2,317, R² = 0.2024, Adj. R² = 0.2013, F = 108.83 (p < 0.001)
+The outcomes are coverage status and distance, which do not contain the predictors. Earlier versions regressed the gap score on these rates; because the gap score is the mean of the same three rates for uncovered tracts, that model was partly circular and has been removed.
 
-| Variable | Coefficient | SE | t | p-value | |
+### Outcome: No accessible station within 800 m (0/1, linear probability)
+
+N = 2,317, R² = 0.0260, Adj. R² = 0.0247, F = 8.14 (p < 0.001)
+
+| Variable | Coefficient | SE | z | p-value | |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| const | -0.0000 | 0.0025 | -0.00 | 0.999 |  |
-| poverty_rate | 0.1637 | 0.0328 | 4.99 | < 0.001 | *** |
-| disability_rate | 0.0129 | 0.0628 | 0.21 | 0.837 |  |
-| senior_rate | 0.2626 | 0.0165 | 15.93 | < 0.001 | *** |
+| const | 0.6368 | 0.0392 | 16.24 | < 0.001 | *** |
+| poverty_rate | -0.4757 | 0.2913 | -1.63 | 0.103 |  |
+| disability_rate | -1.4109 | 0.5277 | -2.67 | 0.008 | ** |
+| senior_rate | 0.4075 | 0.1988 | 2.05 | 0.040 | * |
 
-**Strongest predictor:** senior_rate (|t| = 15.93). Robust standard errors (HC1) account for heteroskedasticity.
+### Outcome: log(straight-line distance to nearest accessible station, m)
+
+N = 2,317, R² = 0.0432, Adj. R² = 0.0420, F = 11.56 (p < 0.001)
+
+| Variable | Coefficient | SE | z | p-value | |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| const | 6.8913 | 0.0722 | 95.44 | < 0.001 | *** |
+| poverty_rate | -2.2072 | 0.5323 | -4.15 | < 0.001 | *** |
+| disability_rate | -0.3676 | 0.9498 | -0.39 | 0.699 |  |
+| senior_rate | 0.8805 | 0.3989 | 2.21 | 0.027 | * |
+
+Clustering by NTA allows for correlation between tracts in the same neighbourhood but not across NTA borders, so the standard errors may still be too small given the spatial autocorrelation reported in the spatial diagnostics.

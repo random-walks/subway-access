@@ -9,10 +9,10 @@
 
 - Stations scored: 82
 - Accessible stations scored: 26
-- Fragile accessible stations: 9
-- At-risk accessible stations: 11
+- Fragile accessible stations: 1
+- At-risk accessible stations: 8
 - Lowest reliability station: `462` (Court Sq)
-- Lowest reliability score: 0.4778
+- Lowest reliability score: 0.8746
 - Outage minutes in window: 274477
 
 ## Figures

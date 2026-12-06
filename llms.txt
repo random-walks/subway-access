@@ -1,8 +1,8 @@
 # subway-access
 
-> Reproducible NYC subway accessibility analysis. Fetches live MTA + Census data, scores census tracts for accessible-station coverage, measures elevator reliability, and produces research-ready (tract × year) panel datasets. Optional causal-inference integration with factor-factory and tearsheet rendering with jellycell.
+> Reproducible NYC subway accessibility analysis. Fetches live MTA + Census data, scores census tracts for accessible-station coverage, measures elevator reliability, and builds (tract × year) panel datasets. Optional causal-inference integration with factor-factory and tearsheet rendering with jellycell.
 
-`subway-access` is a Python package (`pip install subway-access`) that sits **downstream of [nyc-geo-toolkit](https://github.com/random-walks/nyc-geo-toolkit)** (NYC boundary + geodesy primitives) and **alongside [nyc311](https://github.com/random-walks/nyc311)** (service-request analytics). Optional integration with [factor-factory](https://github.com/random-walks/factor-factory) (causal estimators) and [jellycell](https://github.com/random-walks/jellycell) (tearsheet rendering) behind opt-in extras.
+`subway-access` is a Python package (`uv add subway-access`) that sits **downstream of [nyc-geo-toolkit](https://github.com/random-walks/nyc-geo-toolkit)** (NYC boundary + geodesy primitives) and **alongside [nyc311](https://github.com/random-walks/nyc311)** (service-request analytics). Optional integration with [factor-factory](https://github.com/random-walks/factor-factory) (causal estimators) and [jellycell](https://github.com/random-walks/jellycell) (tearsheet rendering) behind opt-in extras.
 
 The public API is **subpackage-first**: import from `subway_access.analysis`, `subway_access.models`, `subway_access.factors`, `subway_access.temporal`, `subway_access.io`, `subway_access.pipeline`, `subway_access.export`, `subway_access.helpers`, `subway_access.reporting`, `subway_access.cli`. The root `subway_access` namespace only exposes `__version__`.
 
@@ -16,8 +16,8 @@ Higher layers may import lower layers; never the reverse.
 
 ## Install
 
-- Baseline: `pip install subway-access`
-- Full plotting + network stack: `pip install "subway-access[all]"`
+- Baseline: `uv add subway-access` (or `pip install subway-access`)
+- Full plotting + network stack: `uv add "subway-access[all]"`
 - Optional extras (Python 3.12+ only): `[factor-factory]` for causal estimators, `[tearsheets]` for jellycell rendering
 
 ## Docs

@@ -172,6 +172,76 @@ class OutageDataset:
                 totals[record.station_id] += record.unscheduled_outages
         return dict(totals)
 
+    def downtime_fraction_by_station(
+        self,
+        window: TimeWindow,
+        *,
+        as_of: datetime | None = None,
+        equipment_types: tuple[str, ...] | None = None,
+    ) -> dict[str, float]:
+        """Return the equipment-averaged downtime fraction for each station.
+
+        Outage minutes are accumulated per piece of equipment, capped at that
+        unit's observed time, then pooled across the station's units:
+        ``sum(downtime_u) / sum(observed_u)``. A station with five elevators,
+        one of which was out for the whole window, scores 0.2, not 1.0.
+
+        Observed time for a unit is the window length, except for
+        monthly-availability snapshot records (those with
+        ``outage_minutes_override``), where it is the part of the window the
+        snapshots actually cover. Months missing from the feed therefore do
+        not count as available time.
+
+        Args:
+            window: Rolling time window.
+            as_of: End of the window; defaults to each record's own end.
+            equipment_types: Optional filter, e.g. ``("elevator",)``. ``None``
+                keeps every equipment type.
+
+        Returns:
+            Mapping of station_id to a downtime fraction in ``[0, 1]``.
+            Stations with no records in the window are absent.
+        """
+
+        window_minutes = window.total_minutes
+        downtime: dict[tuple[str, str], int] = defaultdict(int)
+        observed: dict[tuple[str, str], int] = defaultdict(int)
+        event_style: set[tuple[str, str]] = set()
+        for record in self.records:
+            if (
+                equipment_types is not None
+                and record.equipment_type not in equipment_types
+            ):
+                continue
+            key = (record.station_id, record.equipment_id)
+            downtime[key] += record.overlap_minutes(window, as_of=as_of)
+            if record.outage_minutes_override is None:
+                event_style.add(key)
+                continue
+            window_end = _coerce_utc(as_of or record.ended_at or record.started_at)
+            window_start = window_end - timedelta(days=window.days)
+            span_start = max(_coerce_utc(record.started_at), window_start)
+            span_end = min(_coerce_utc(record.ended_at or window_end), window_end)
+            if span_end > span_start:
+                observed[key] += int((span_end - span_start).total_seconds() // 60)
+
+        down_by_station: dict[str, int] = defaultdict(int)
+        observed_by_station: dict[str, int] = defaultdict(int)
+        for key, minutes in downtime.items():
+            unit_observed = (
+                window_minutes
+                if key in event_style
+                else min(observed.get(key, 0), window_minutes)
+            )
+            if unit_observed <= 0:
+                continue
+            down_by_station[key[0]] += min(minutes, unit_observed)
+            observed_by_station[key[0]] += unit_observed
+        return {
+            station_id: down_by_station[station_id] / observed_by_station[station_id]
+            for station_id in observed_by_station
+        }
+
     def mean_availability_ratio_by_station(
         self,
         window: TimeWindow,

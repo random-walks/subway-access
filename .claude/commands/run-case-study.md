@@ -29,9 +29,9 @@ Run these in order:
      factor-factory project-dir convention used by Step 11) and
      `engine-audit/artifacts/*_results.json`.
 4. If any headline number in the report changed unexpectedly (check the
-   "Abstract" paragraph + Section 4 tables + the OLS R² = .202 / Moran's _I_ =
-   .2271 invariants guarded by the `case-study-reviewer` agent), flag it — do
-   not paper over.
+   "Abstract" paragraph + Section 4 tables + the equity OLS R² = .026 / .043 /
+   Moran's _I_ = .2271 invariants guarded by the `case-study-reviewer` agent),
+   flag it — do not paper over.
 
 Do NOT run with network unless the user explicitly asks — the cache is
 authoritative for reproducibility.

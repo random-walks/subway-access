@@ -1,12 +1,12 @@
 # Accessibility Change Over Time
 
-*Report generated: April 20, 2026*
+*Report generated: December 6, 2026*
 
 | | |
 | :--- | :--- |
 | **Boroughs** | Manhattan, Brooklyn, Queens, Bronx, Staten Island |
 | **Stations & ADA status** | MTA Open Data, fetched April 5, 2026 |
-| **Outage observation window** | May 2025 – April 5, 2026 (12 months) |
+| **Outage observation window** | May 2025 – February 2026 (10 months of data) |
 | **Demographics** | ACS 5-year estimates, 2023 vintage (survey period 2019–2023) |
 | **Census tract boundaries** | 2020 vintage (nyc-geo-toolkit) |
 | **Tracts analyzed** | 2,317 |
@@ -16,10 +16,10 @@
 
 ## What this means for New Yorkers
 
-- **4,717,140 New Yorkers** (55% of the city) live more than a 10-minute walk from any ADA-accessible subway station.
+- **4,717,140 New Yorkers** (55% of the city) live in tracts with no ADA-accessible subway station within 800 m (straight-line).
 - Only **157 of 493 stations** (32%) are wheelchair-accessible. If you use a wheelchair, cane, stroller, or have trouble with stairs, two-thirds of stations are off-limits.
 - **Queens** has the largest gap: 1,752,073 residents without accessible station coverage.
-- Even among accessible stations, **49 have elevators down more than 5% of the time**. 59 St-Columbus Circle had just 0% uptime (May 2025 – April 5, 2026).
+- Even among accessible stations, **7 have elevators down more than 5% of the time**. 42 St-Port Authority Bus Terminal had just 75% uptime (May 2025 – February 2026).
 
 ## Table 1. System-wide snapshot
 
@@ -51,11 +51,11 @@
 
 ![Figure 4](./figures/figure-4-choropleth-gap-score.png)
 
-The gap score map (Figure 4) shows where high-need tracts lack accessible stations. Darker red areas have both high demographic need and no accessible station within walking distance.
+The gap score map (Figure 4) shows where high-need tracts lack accessible stations. Darker red areas have both high demographic need and no accessible station within 800 m (straight-line).
 
 ![Figure 5](./figures/figure-5-choropleth-coverage-status.png)
 
-The binary coverage map (Figure 5) shows the stark geographic divide: blue tracts have at least one accessible station within a 10-minute walk, red tracts do not.
+The binary coverage map (Figure 5) shows the stark geographic divide: blue tracts have at least one accessible station within 800 m (straight-line), red tracts do not.
 
 ## Reliability analysis
 
@@ -67,23 +67,15 @@ Nominal coverage counts any ADA station within the catchment. Reliability-weight
 
 | Station | Borough | Uptime | Outage (min) |
 | :--- | :--- | ---: | ---: |
-| 59 St-Columbus Circle | Manhattan | 0.0% | 525,600 |
-| Lexington Av/53 St | Manhattan | 9.3% | 476,611 |
-| 42 St-Port Authority Bus Terminal | Manhattan | 13.6% | 454,320 |
-| 34 St-Hudson Yards | Manhattan | 32.8% | 353,442 |
-| Court Sq | Queens | 47.8% | 274,477 |
-| 34 St-Herald Sq | Manhattan | 51.3% | 256,130 |
-| 86 St | Manhattan | 56.7% | 227,508 |
-| Fulton St | Manhattan | 60.5% | 207,369 |
-| Cortlandt St | Manhattan | 61.6% | 202,044 |
-| 72 St | Manhattan | 64.6% | 185,904 |
-| Times Sq-42 St | Manhattan | 68.2% | 167,158 |
-| Sutphin Blvd-Archer Av-JFK Airport | Queens | 71.5% | 149,726 |
-| Lexington Av/63 St | Manhattan | 72.3% | 145,840 |
-| Gun Hill Rd | Bronx | 72.9% | 142,511 |
-| Grand Central-42 St | Manhattan | 75.2% | 130,558 |
+| 42 St-Port Authority Bus Terminal | Manhattan | 74.9% | 438,763 |
+| Church Av | Brooklyn | 86.9% | 45,111 |
+| Cortlandt St | Manhattan | 92.3% | 200,948 |
+| 3 Av-149 St | Bronx | 92.9% | 61,830 |
+| World Trade Center | Manhattan | 93.4% | 58,052 |
+| Court Sq | Queens | 94.4% | 74,067 |
+| Times Sq-42 St | Manhattan | 94.8% | 68,689 |
 
-*49 accessible stations system-wide had <95% uptime during the May 2025 – April 5, 2026 observation window.*
+*7 accessible stations system-wide had <95% uptime during the May 2025 – February 2026 observation window.*
 
 ## Temporal panel
 
@@ -129,7 +121,7 @@ The need score distribution (Figure 8) is right-skewed, which is expected: most 
 
 ![Figure 9](./figures/figure-9-distance-decay.png)
 
-The distance decay curve (Figure 9) validates the 10-minute (800 m) catchment threshold: coverage drops sharply beyond 800 m and is near zero past 1.5 km. This confirms the walk-time assumption is not overly generous.
+The distance decay curve (Figure 9) illustrates the binary catchment rule: coverage is total within 800 m and zero beyond it by construction, so the figure shows the definition rather than validating it. Street-network walking distances are longer than straight-line distances.
 
 ![Figure 10](./figures/figure-10-gap-vs-distance-scatter.png)
 
@@ -161,7 +153,7 @@ The correlation heatmap (Figure 11) reveals the structure of association among d
 
 ![Figure 13](./figures/figure-13-gap-vs-disability-scatter.png)
 
-**Equity regression:** senior_rate is the strongest demographic predictor of gap score (R² = 0.202, F = 108.8, p < 0.001). See [correlation analysis](./supplementary/correlation-analysis.md) for full regression table.
+**Equity regressions** (NTA-clustered SEs). No accessible station within 800 m (0/1, linear probability): R² = 0.026; poverty_rate b = -0.476 (p 0.103), disability_rate b = -1.411 (p 0.008), senior_rate b = 0.408 (p 0.040). log(straight-line distance to nearest accessible station, m): R² = 0.043; poverty_rate b = -2.207 (p < 0.001), disability_rate b = -0.368 (p 0.699), senior_rate b = 0.881 (p 0.027). Demographics explain little of the variation in access. See [correlation analysis](./supplementary/correlation-analysis.md) for full tables.
 
 ### Spatial autocorrelation summary
 
@@ -206,11 +198,11 @@ Where *W* is the row-standardized distance-based spatial weights matrix (2,317 u
 
 ## Policy implications
 
-1. **Scale of the problem.** 4,717,140 New Yorkers lack accessible transit within walking distance. This is not a marginal issue -- it affects more people than the entire population of most US cities.
+1. **Scale of the problem.** 4,717,140 New Yorkers live in tracts with no accessible station within 800 m (straight-line). This is not a marginal issue -- it affects more people than the entire population of most US cities.
 
 2. **Borough inequity.** Queens alone accounts for 1,752,073 residents in gap tracts. The outer boroughs bear a disproportionate burden of inaccessibility.
 
-3. **Reliability undermines nominal progress.** Even among accessible stations, 49 have fragile elevator service (<95% uptime). A station that is "accessible" on paper but has broken elevators 40% of the time is not meaningfully accessible. Capital investment in new ADA stations must be paired with maintenance funding.
+3. **Reliability matters at a few stations.** 7 accessible stations had fragile elevator service (<95% equipment-averaged uptime). Across most of the system, reliability weighting moves tract coverage by about a percentage point or less; the coverage gap comes mainly from stations that have no accessible route at all. This analysis does not estimate the effect of maintenance or capital funding.
 
 4. **Treatment targeting is directionally correct.** Tracts that have gained accessible stations have modestly higher disability and poverty rates than those that have not, suggesting the MTA's Capital Program is reaching higher-need areas. However, the gap remains enormous and the pace must accelerate.
 
@@ -224,18 +216,18 @@ Where *W* is the row-standardized distance-based spatial weights matrix (2,317 u
 
 **Data sources:**
 - MTA Subway Station Catalog (Open Data NY, Socrata API)
-- MTA Elevator & Escalator Availability History (May 2025 – April 5, 2026)
+- MTA Elevator & Escalator Availability History (May 2025 – February 2026)
 - American Community Survey 5-year estimates, 2023 vintage (survey period 2019–2023)
 - NYC census tract boundaries (nyc-geo-toolkit, 2020 vintage)
 
 **Accessibility model:**
-- Catchment: 10-minute walk at 80 m/min = 800 m Euclidean radius
+- Catchment: 800 m straight-line (Euclidean) radius, derived from a 10-minute walk at 80 m/min; no street-network routing
 - A tract is "covered" if its centroid falls within any accessible station's catchment
 - Need score = mean(disability_rate, senior_rate, poverty_rate)
 - Gap score = need_score for uncovered tracts, 0 for covered tracts
 
 **Limitations:**
-- Euclidean distance overstates coverage vs actual walking routes
+- Straight-line distance overstates coverage relative to actual walking routes
 - Panel uses current ACS estimates repeated across vintage years (production would use actual multi-year ACS)
 - Upgrade timeline is 64% sourced from public records; a FOIL request for Key Station Program dates would complete the remaining 36%
 - First-and-last-mile barriers (stairs, curb cuts, sidewalk condition) are not captured

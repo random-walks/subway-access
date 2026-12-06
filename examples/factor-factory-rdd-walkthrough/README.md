@@ -1,6 +1,6 @@
 # factor-factory RDD walkthrough
 
-A minimal, self-contained recipe for **regression discontinuity at the 800 m ADA walk-radius threshold** using [`factor-factory`](https://github.com/random-walks/factor-factory) engines and [`jellycell`](https://github.com/random-walks/jellycell) tearsheets, built on `subway-access`.
+A minimal, self-contained recipe for **regression discontinuity at the 800 m straight-line catchment threshold** using [`factor-factory`](https://github.com/random-walks/factor-factory) engines and [`jellycell`](https://github.com/random-walks/jellycell) tearsheets, built on `subway-access`.
 
 This is a **recipe**, not a research artifact. For the full research pipeline --- which includes OLS, hand-rolled Moran's *I*, a balanced 16,219-observation DiD panel, 15 figures, and an engine-audit appendix cross-checking five factor-factory engines --- see [`examples/accessibility-change-over-time/`](../accessibility-change-over-time/).
 
