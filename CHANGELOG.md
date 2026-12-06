@@ -8,6 +8,12 @@ The authoritative release notes are also published on
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-06
+
+Minor release: `compute_reliability` scores change (bug fix), and the
+accessibility case study's equity regression is re-specified. Signatures are
+backward compatible.
+
 ### Added
 
 - `analysis.compute_reliability(..., equipment_types=None)`: optional
@@ -57,10 +63,6 @@ The authoritative release notes are also published on
 - PyPI metadata: dead Discussions URL removed (Discussions are disabled);
   Portfolio and author links point to blaiseoss.com; Changelog URL points to
   this file.
-
-### Fixed
-
-### Deprecated
 
 ### Security
 
