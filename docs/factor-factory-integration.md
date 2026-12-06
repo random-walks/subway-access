@@ -14,8 +14,8 @@ tearsheet.
 
 For a fully-worked example see
 [`examples/factor-factory-rdd-walkthrough/main.py`](https://github.com/random-walks/subway-access/tree/main/examples/factor-factory-rdd-walkthrough),
-which fits a regression discontinuity at the 800 m ADA walk-radius threshold in
-~150 lines.
+which fits a regression discontinuity at the 800 m straight-line catchment
+threshold in ~150 lines.
 
 ## 1. Install the extras
 
@@ -146,7 +146,7 @@ did_results = did.estimate(
     treatment="treatment",
 )
 
-# Regression discontinuity at 800 m walk radius
+# Regression discontinuity at 800 m straight-line radius
 rdd_results = rdd.estimate(
     ff_panel,
     methods=("rd_robust",),

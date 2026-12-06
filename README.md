@@ -11,10 +11,10 @@
 
 `subway-access` is a Python toolkit for reproducible NYC subway accessibility
 analysis. It fetches live MTA and Census data, scores every census tract for
-accessible-station coverage, measures elevator reliability, and produces
-research-ready panel datasets -- all from a single `pip install`.
+accessible-station coverage, measures elevator reliability, and builds
+tract-by-year panel datasets.
 
-Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
+Authored by [Blaise Albis-Burdige](https://blaiseoss.com/).
 
 ## What ships in the package
 
@@ -29,13 +29,15 @@ Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
 
 **Analysis:**
 
-- Euclidean and OSM-network walk catchments
+- Straight-line (Euclidean) radius catchments and OSM street-network walk
+  catchments
 - Tract-level accessibility gap scoring and rolling station reliability
+  (equipment-averaged uptime, optionally elevators only)
 - Station-level metrics combining coverage, need, and reliability
 - Borough and group-level summary aggregation
 - Export to GeoJSON, CSV, and station metric formats
 
-**Composable factor pipeline** (v0.4):
+**Composable factor pipeline:**
 
 - Class-based `Factor` / `Pipeline` system inspired by Quantopian's Zipline
 - 7 built-in factors: NeedScore, Coverage, GapScore, NearestStationDistance,
@@ -44,7 +46,7 @@ Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
   economic indicators) as first-class inputs
 - `PipelineResult` with `.to_records()` and optional `.to_dataframe()`
 
-**Temporal panel infrastructure** (v0.4):
+**Temporal panel infrastructure:**
 
 - Multi-vintage ACS fetcher for longitudinal demographic data
 - Station ADA upgrade timeline construction
@@ -52,25 +54,26 @@ Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
   splitting
 - Distance-based spatial weights matrix with PySAL bridge
 
-**Helpers** (v0.4):
+**Helpers:**
 
 - Multi-borough snapshot iteration with independent caching
 - Generic CSV export from frozen dataclasses with auto fieldnames
 - Metadata and markdown report writing utilities
 
-**10 public modules, 123 public symbols** across `models`, `io`, `analysis`,
-`factors`, `helpers`, `export`, `pipeline`, `temporal`, and `cli`.
+**Ten public modules:** `models`, `io`, `analysis`, `factors`, `helpers`,
+`export`, `pipeline`, `temporal`, `reporting` (optional extras), and `cli`.
 
 ## Quickstart
 
 ```bash
-pip install subway-access
+uv add subway-access
+# or: pip install subway-access
 ```
 
 For the full plotting + geographic + network stack:
 
 ```bash
-pip install "subway-access[all]"
+uv add "subway-access[all]"
 ```
 
 Fetch a real official-data borough snapshot:
@@ -177,7 +180,10 @@ Add reliability weighting to distinguish nominal from effective coverage:
 ```python
 # Build reliability scores from outage data.
 reliability = analysis.compute_reliability(
-    snapshot.stations, snapshot.outages, models.TimeWindow(days=365)
+    snapshot.stations,
+    snapshot.outages,
+    models.TimeWindow(days=365),
+    equipment_types=("elevator",),  # step-free access depends on elevators
 )
 rel_scores = {r.station_id: r.reliability_score for r in reliability.records}
 
@@ -188,7 +194,7 @@ pipe = pipe.add(ReliabilityWeightedCoverageFactor(rel_scores))
 For a full worked example using the factor pipeline across all five boroughs
 with geographic choropleths, diagnostic checks, and auto-generated reporting,
 see
-[`examples/accessibility-change-over-time/`](examples/accessibility-change-over-time/).
+[`examples/accessibility-change-over-time/`](https://github.com/random-walks/subway-access/tree/main/examples/accessibility-change-over-time).
 
 ## Temporal panel
 
@@ -211,7 +217,8 @@ panel.control_group()  # tracts that did not
 panel.to_dataframe()  # pandas DataFrame with (unit_id, period) index
 ```
 
-The [accessibility-change-over-time](examples/accessibility-change-over-time/)
+The
+[accessibility-change-over-time](https://github.com/random-walks/subway-access/tree/main/examples/accessibility-change-over-time)
 example builds a full 5-borough panel (2,317 tracts x 7 years = 16,219
 observations) and produces a research report with treatment-vs-control balance
 checks, spatial weights, and model specification.
@@ -221,25 +228,25 @@ checks, spatial weights, and model specification.
 `examples/` follows a self-contained project pattern. Each folder has its own
 `pyproject.toml`, `README.md`, `main.py`, and tracked `reports/` output.
 
-- [`fetch-borough-snapshot/`](examples/fetch-borough-snapshot/) -- minimal data
-  fetch
-- [`borough-gap-analysis/`](examples/borough-gap-analysis/) -- gap scoring and
-  visualization
-- [`outage-reliability-report/`](examples/outage-reliability-report/) -- station
-  reliability analysis
-- [`multi-borough-access-profile/`](examples/multi-borough-access-profile/) --
-  cross-borough comparison
-- [`network-access-comparison/`](examples/network-access-comparison/) --
-  Euclidean vs OSM walking network
-- [**`accessibility-change-over-time/`**](examples/accessibility-change-over-time/)
+- [`fetch-borough-snapshot/`](https://github.com/random-walks/subway-access/tree/main/examples/fetch-borough-snapshot)
+  -- minimal data fetch
+- [`borough-gap-analysis/`](https://github.com/random-walks/subway-access/tree/main/examples/borough-gap-analysis)
+  -- gap scoring and visualization
+- [`outage-reliability-report/`](https://github.com/random-walks/subway-access/tree/main/examples/outage-reliability-report)
+  -- station reliability analysis
+- [`multi-borough-access-profile/`](https://github.com/random-walks/subway-access/tree/main/examples/multi-borough-access-profile)
+  -- cross-borough comparison
+- [`network-access-comparison/`](https://github.com/random-walks/subway-access/tree/main/examples/network-access-comparison)
+  -- Euclidean vs OSM walking network
+- [**`accessibility-change-over-time/`**](https://github.com/random-walks/subway-access/tree/main/examples/accessibility-change-over-time)
   -- full research pipeline with factor analysis, geographic maps, temporal
   panel, diagnostic checks, and auto-generated report
-  ([sample report](examples/accessibility-change-over-time/reports/accessibility-change-report.md))
-- [`factor-factory-rdd-walkthrough/`](examples/factor-factory-rdd-walkthrough/)
-  -- minimal recipe: regression discontinuity at the 800 m ADA walk-radius
-  threshold using `factor-factory` engines + `jellycell` tearsheets
-- [`example-template/`](examples/example-template/) -- bootstrap template for
-  new examples
+  ([sample report](https://github.com/random-walks/subway-access/blob/main/examples/accessibility-change-over-time/reports/accessibility-change-report.md))
+- [`factor-factory-rdd-walkthrough/`](https://github.com/random-walks/subway-access/tree/main/examples/factor-factory-rdd-walkthrough)
+  -- minimal recipe: regression discontinuity at the 800 m straight-line
+  catchment threshold using `factor-factory` engines + `jellycell` tearsheets
+- [`example-template/`](https://github.com/random-walks/subway-access/tree/main/examples/example-template)
+  -- bootstrap template for new examples
 
 ## Extending with factor-factory (optional)
 
@@ -250,23 +257,23 @@ causal-inference engine registry --- and
 rendering, via the optional `[factor-factory]` and `[tearsheets]` extras:
 
 ```bash
-pip install "subway-access[factor-factory,tearsheets]"
+uv add "subway-access[factor-factory,tearsheets]"
 ```
 
 This unlocks the `subway_access.reporting` module (lazy-imports; a plain
-`pip install subway-access` leaves the library fully usable without these deps)
-and an "Engine audit" appendix on the accessibility case study that cross-checks
-the headline findings with five factor-factory engine fits: two-way
-fixed-effects DiD (`did.twfe`), Sun-Abraham IW (`did.sa`), augmented synthetic
-control (`scm.augmented`), regression discontinuity at the 800 m walk radius
+`uv add subway-access` leaves the library fully usable without these deps) and
+an "Engine audit" appendix on the accessibility case study that cross-checks the
+headline findings with five factor-factory engine fits: two-way fixed-effects
+DiD (`did.twfe`), Sun-Abraham IW (`did.sa`), augmented synthetic control
+(`scm.augmented`), regression discontinuity at the 800 m straight-line radius
 (`rdd.rd_robust`), and Moran's _I_ via the registry (`spatial.morans_i`). Each
 fit emits a JSON artifact consumed by the shipped jellycell `findings.md.j2`
 tearsheet template.
 
 For the wiring pattern, see
-[`docs/factor-factory-integration.md`](docs/factor-factory-integration.md) and
-the minimal recipe in
-[`examples/factor-factory-rdd-walkthrough/`](examples/factor-factory-rdd-walkthrough/).
+[factor-factory integration](https://subway-access.readthedocs.io/en/latest/factor-factory-integration/)
+and the minimal recipe in
+[`examples/factor-factory-rdd-walkthrough/`](https://github.com/random-walks/subway-access/tree/main/examples/factor-factory-rdd-walkthrough).
 
 ## Methodology
 
@@ -276,18 +283,18 @@ The workflow is intentionally explicit and reproducible:
    council district)
 2. Fetch official MTA and Census sources into a local cache
 3. Load cached files into typed, frozen in-memory datasets
-4. Generate Euclidean walk catchments (800 m / 10-min default) or OSM network
-   isochrones
+4. Generate straight-line catchments (800 m radius by default, derived from a
+   10-minute walk at 80 m/min) or OSM street-network isochrones
 5. Score tract centroids against accessible-station catchments via the factor
    pipeline
 6. Compute tract need, rolling reliability, and station metrics
 7. Optionally build a temporal panel for causal analysis
-8. Export publishable GeoJSON, CSV, and markdown outputs
+8. Export GeoJSON, CSV, and markdown outputs
 
-Euclidean access remains the documented baseline. The network comparison layer
-shows how real walking routes change the coverage picture. The factor pipeline
-and temporal panel support research-grade analysis on top of the same data
-foundation.
+The straight-line radius is the documented baseline. It overstates walking
+coverage because real routes follow streets; the network comparison layer shows
+by how much. The factor pipeline and temporal panel build on the same cached
+data.
 
 ## Documentation
 
@@ -323,8 +330,6 @@ MIT.
 <!-- prettier-ignore-start -->
 [actions-badge]:            https://github.com/random-walks/subway-access/actions/workflows/ci.yml/badge.svg
 [actions-link]:             https://github.com/random-walks/subway-access/actions
-[github-discussions-badge]: https://img.shields.io/static/v1?label=Discussions&message=Ask&color=blue&logo=github
-[github-discussions-link]:  https://github.com/random-walks/subway-access/discussions
 [pypi-link]:                https://pypi.org/project/subway-access/
 [pypi-platforms]:           https://img.shields.io/pypi/pyversions/subway-access
 [pypi-version]:             https://img.shields.io/pypi/v/subway-access

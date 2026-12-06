@@ -102,16 +102,17 @@ make ci            # full local CI-equivalent sequence with summary
 
 `examples/accessibility-change-over-time/` is a real research artifact: 48 KB
 APA-formatted `CASESTUDY.md`, 15 figures, 6 tables, an 1800-line `main.py`. **Do
-not silently change the reported numbers.** Any refactor that changes the OLS R²
-(.202), Moran's I for gap (.2271), 101/56 upgrade-year sourcing, or 2,317-tract
-analytic sample must be explicitly announced and reflected in `CASESTUDY.md`
-with a changelog of why.
+not silently change the reported numbers.** Any refactor that changes the equity
+OLS R² (.026 coverage / .043 log distance, since 0.6.0), the count of accessible
+stations below 95% elevator uptime (7, since 0.6.0), Moran's I for gap (.2271),
+101/56 upgrade-year sourcing, or 2,317-tract analytic sample must be explicitly
+announced and reflected in `CASESTUDY.md` with a changelog of why.
 
 Factor-factory engine fits are an **appendix** to the case study, not a
 replacement. They cross-check the existing findings via alternative estimators
-(Sun-Abraham IW panel, augmented SCM, RDD at the 800 m walk-radius threshold,
-Moran's I). If any factor-factory engine disagrees with the headline results,
-**surface the discrepancy** — don't paper over it.
+(Sun-Abraham IW panel, augmented SCM, RDD at the 800 m straight-line radius
+threshold, Moran's I). If any factor-factory engine disagrees with the headline
+results, **surface the discrepancy** — don't paper over it.
 
 ## Pre-merge checklist (mirrors PR template)
 

@@ -25,7 +25,8 @@ The case study is a real research artifact (APA-formatted, 48 KB `CASESTUDY.md`,
    change these without surfacing the discrepancy.
 2. **Tract counts.** 2,317 analytic tracts (of 2,325 NYC tracts); panel is 2,317
    × 7 years = 16,219 observations. Treatment _n_ = 831, control _n_ = 1,486.
-3. **Model coefficients.** OLS on gap score: R² = .202, _F_(3, 2313) = 108.83.
+3. **Model coefficients.** Equity OLS (NTA-clustered, since 0.6.0): coverage R²
+   = .026, log distance R² = .043. Fragile (<95% elevator uptime) stations: 7.
    Moran's _I_ for gap = .2271 (_z_ = 40.87) under the 2 km distance-threshold
    spec (Section 4.8). The factor-factory `spatial.morans_i` registry fit in
    Appendix D uses KNN(k=5) weights and reports _I_ = .4475 (_z_ ≈ 35) —

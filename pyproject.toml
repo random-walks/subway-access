@@ -40,7 +40,7 @@ classifiers = [
 ]
 dynamic = ["version"]
 dependencies = [
-  "nyc-geo-toolkit>=0.3,<0.5",
+  "nyc-geo-toolkit>=0.3,<1",
   "shapely>=2.1.2",
 ]
 
@@ -50,10 +50,9 @@ subway-access = "subway_access.cli:main"
 [project.urls]
 Homepage = "https://github.com/random-walks/subway-access"
 "Documentation" = "https://subway-access.readthedocs.io/"
-Portfolio = "https://blaiseab.com/"
+Portfolio = "https://blaiseoss.com/projects/subway-access"
 "Bug Tracker" = "https://github.com/random-walks/subway-access/issues"
-Discussions = "https://github.com/random-walks/subway-access/discussions"
-Changelog = "https://github.com/random-walks/subway-access/releases"
+Changelog = "https://github.com/random-walks/subway-access/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 network = [

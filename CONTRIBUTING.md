@@ -30,8 +30,8 @@ Pre-commit hooks: `pre-commit install` picks up `.pre-commit-config.yaml`.
    `examples/accessibility-change-over-time/reports/accessibility-change-report.md`
    and `CASESTUDY.md` contain real research findings with specific values: 493
    stations / 157 ADA / 101 press-release-sourced + 56 hash-fallback upgrade
-   years / 2,317 tracts / OLS R² = .202 / Moran's _I_ = .2271. Don't change
-   these silently.
+   years / 2,317 tracts / equity OLS R² = .026 and .043 / Moran's _I_ = .2271.
+   Don't change these silently.
 3. **Optional-extras model.** `factor-factory` and `jellycell` are optional. The
    library imports without them. See
    [`.claude/skills/factor-factory-integration.md`](.claude/skills/factor-factory-integration.md).

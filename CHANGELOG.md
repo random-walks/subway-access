@@ -10,13 +10,62 @@ The authoritative release notes are also published on
 
 ### Added
 
+- `analysis.compute_reliability(..., equipment_types=None)`: optional
+  keyword-only filter, e.g. `equipment_types=("elevator",)` for step-free
+  access. The default keeps every equipment type, as before.
+- `OutageDataset.downtime_fraction_by_station(window, *, as_of=None, equipment_types=None)`:
+  equipment-averaged downtime per station.
+
 ### Changed
+
+- **`ReliabilityRecord.reliability_score` values change (bug fix).** The score
+  used to sum outage minutes across every elevator and escalator at a station
+  and divide by one window, so stations with many units could reach 0.0 even
+  when most equipment worked (59 St-Columbus Circle scored 0.0; its elevators
+  averaged about 97%). It is now one minus the station's pooled downtime
+  fraction: per-unit downtime is capped at that unit's observed time and summed,
+  then divided by total observed unit time. For monthly availability snapshots,
+  observed time is the months actually present in the feed, so missing months no
+  longer count as uptime. Single-unit stations observed for the whole window
+  score the same as before. `reliability_label` changes wherever the score
+  crosses a threshold. Signatures are unchanged.
+- `ReliabilityRecord.outage_minutes` is no longer capped at the window length;
+  it is the total across the station's units.
+- Accessibility case study (`examples/accessibility-change-over-time/`) numbers
+  change, announced in its CASESTUDY revision note:
+  - Reliability now uses elevators only (`equipment_types=("elevator",)`).
+    Accessible stations below 95% uptime: 49 -> 7. Manhattan
+    reliability-weighted tract coverage: 71% -> 76% (nominal 77%). The outage
+    window is labelled with the months actually present (May 2025 - February
+    2026, 10 months) instead of "12 months".
+  - The equity regression of `gap_score` on poverty, disability and senior rates
+    is removed: the gap score is the mean of those rates for uncovered tracts,
+    so the model partly recovered its own definition (R^2 .202). It is replaced
+    by regressions of coverage status (linear probability) and log straight-line
+    distance on the same rates, with standard errors clustered by NTA. R^2 is
+    .026 and .043; poverty is negatively associated with distance.
+  - Unchanged: coverage counts, gap population, Moran's I, the 2,317-tract
+    sample, and the 101/56 upgrade-year sourcing.
+- Docs: the 800 m catchment is described as a straight-line radius everywhere
+  (it was called a "walk" or "walking distance" in several places). README
+  section labels no longer carry "(v0.4)"; the module list includes `reporting`;
+  install blocks lead with `uv add`; example links are absolute so they render
+  on PyPI. The docs changelog page now includes this file instead of a
+  placeholder.
+- `nyc-geo-toolkit` ceiling widened from `<0.5` to `<1` (tests pass against
+  toolkit `main`).
+- PyPI metadata: dead Discussions URL removed (Discussions are disabled);
+  Portfolio and author links point to blaiseoss.com; Changelog URL points to
+  this file.
 
 ### Fixed
 
 ### Deprecated
 
 ### Security
+
+- The security and conduct contact is now `albisburdige@protonmail.com`; the
+  previous address is retired.
 
 - Refreshed `uv.lock` for the 2026-12 dependency audit: Pillow 13.0.0 (12.3.0 on
   Python 3.10), certifi 2026.11.20, anyio 4.16.0, urllib3 2.8.0, tornado 6.6.2,

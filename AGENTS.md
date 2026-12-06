@@ -57,9 +57,9 @@ captures the rules.
   for the canonical pattern.
 - **The accessibility case study is a research artifact.** The primary Sections
   4.1–4.8 numbers (493 stations / 157 ADA / 101 sourced + 56 hash-fallback /
-  2,317 tracts / OLS R² = .202 / Moran's _I_ = .2271) must not drift silently.
-  Factor-factory engine fits land as an **appendix** ("Engine audit"), not
-  inline in Results.
+  2,317 tracts / equity OLS R² = .026 and .043 / Moran's _I_ = .2271) must not
+  drift silently. Factor-factory engine fits land as an **appendix** ("Engine
+  audit"), not inline in Results.
 - **CI is zero-network.** Tests run against cached artifacts; no test makes a
   live HTTP call. Fetching is the user's job at dev time.
 - **Examples isolation.** Each example under `examples/` is a self-contained uv
